@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liner Notes — lyrics &amp; chords</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --ink: #201E1B;
+    --ink-soft: #35312B;
+    --paper: #EFE7D8;
+    --paper-line: #DCD0B6;
+    --text: #2A2620;
+    --text-dim: #6B6252;
+    --brass: #B8862E;
+    --brass-bright: #D8A94A;
+    --pencil-red: #A13D3D;
+    --focus: #4A90A4;
+  }
+
+  * { box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background: var(--ink);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding: 22px 28px 18px;
+    border-bottom: 3px solid var(--brass);
+    background: var(--ink);
+  }
+  header h1{
+    font-family:'Special Elite', monospace;
+    color: var(--paper);
+    font-size: 1.5rem;
+    letter-spacing: 0.5px;
+    margin:0;
+  }
+  header .tag{
+    font-family:'IBM Plex Mono', monospace;
+    color: var(--brass-bright);
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .app{ display:flex; min-height: calc(100vh - 68px); }
+
+  .sidebar{
+    width: 236px;
+    flex-shrink:0;
+    background: var(--ink-soft);
+    padding: 18px 0;
+    border-right: 1px solid #4a453d;
+  }
+  .sidebar .new-btn{
+    display:block;
+    width: calc(100% - 28px);
+    margin: 0 14px 16px;
+    padding: 10px 12px;
+    background: transparent;
+    border: 1.5px dashed var(--brass);
+    color: var(--brass-bright);
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size:0.85rem;
+    border-radius: 3px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .sidebar .new-btn:hover{ background: rgba(184,134,46,0.12); }
+  .sidebar .new-btn:focus-visible{ outline: 2px solid var(--focus); outline-offset:2px; }
+
+  .tab-list{ list-style:none; margin:0; padding:0; }
+  .tab{
+    position:relative;
+    margin: 0 0 6px 14px;
+    padding: 10px 14px 10px 20px;
+    border-radius: 3px 0 0 3px;
+    cursor:pointer;
+    color: #C9C2B4;
+    font-size: 0.88rem;
+    line-height:1.3;
+  }
+  .tab .title{
+    display:block; font-weight:600; color: inherit;
+    white-space: nowrap; overflow:hidden; text-overflow: ellipsis;
+  }
+  .tab .meta{
+    display:block; font-family:'IBM Plex Mono', monospace;
+    font-size: 0.68rem; color: #837B6B; margin-top: 2px;
+  }
+  .tab:hover{ background: rgba(239,231,216,0.06); }
+  .tab.active{ background: var(--paper); color: var(--text); }
+  .tab.active .meta{ color: var(--text-dim); }
+  .tab.active::before{
+    content:""; position:absolute; left:-1px; top:0; bottom:0;
+    width:4px; background: var(--brass);
+  }
+  .tab:focus-visible{ outline: 2px solid var(--focus); outline-offset: -2px; }
+
+  .empty-sidebar{ padding: 10px 20px; color: #837B6B; font-size: 0.82rem; font-style: italic; }
+
+  main{ flex:1; padding: 32px; display:flex; justify-content:center; align-items:flex-start; }
+
+  .sheet{
+    width:100%; max-width: 880px;
+    background: var(--paper);
+    border-radius: 4px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    padding: 30px 34px 26px;
+  }
+
+  .sheet-head{
+    border-bottom: 2px solid var(--paper-line);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+  .title-row{
+    display:flex; justify-content:space-between; align-items:flex-end; gap: 20px;
+  }
+  #titleInput{
+    font-family:'Special Elite', monospace;
+    font-size: 1.6rem;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed transparent;
+    width: 100%;
+    padding: 2px 0;
+  }
+  #titleInput:focus{ outline:none; border-bottom-color: var(--brass); }
+  #titleInput::placeholder{ color: #A79C86; }
+
+  .sheet-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space:nowrap;
+    text-align:right;
+    line-height:1.5;
+  }
+
+  .meta-row{
+    display:flex; gap: 18px; margin-top: 12px; flex-wrap: wrap;
+  }
+  .field-mini{ display:flex; align-items:center; gap:6px; }
+  .field-mini label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text-dim);
+  }
+  .field-mini input{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text);
+    background: #E3D9C2;
+    border: 1px solid var(--paper-line);
+    border-radius: 3px;
+    padding: 3px 7px;
+    width: 64px;
+  }
+  .field-mini input:focus{ outline: 2px solid var(--focus); outline-offset:1px; }
+
+  .editor-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin: 16px 0 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mode-toggle{ display:flex; }
+  .mode-toggle button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 14px;
+    background: #E3D9C2;
+    color: var(--text-dim);
+    border: 1px solid var(--paper-line);
+    cursor: pointer;
+  }
+  .mode-toggle button:first-child{ border-radius: 3px 0 0 3px; border-right:none; }
+  .mode-toggle button:last-child{ border-radius: 0 3px 3px 0; }
+  .mode-toggle button.active{
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .mode-toggle button:focus-visible{ outline: 2px solid var(--focus); outline-offset:2px; }
+
+  .scribble-tip{
+    font-family:'Caveat', cursive;
+    font-size: 1.05rem;
+    color: var(--pencil-red);
+    transform: rotate(-1deg);
+    white-space: nowrap;
+  }
+
+  .editor-bar-left{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+
+  .instrument-toggle{ display:flex; }
+  .instrument-toggle button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 12px;
+    background: #E3D9C2;
+    color: var(--text-dim);
+    border: 1px solid var(--paper-line);
+    cursor: pointer;
+  }
+  .instrument-toggle button:first-child{ border-radius: 3px 0 0 3px; border-right:none; }
+  .instrument-toggle button:last-child{ border-radius: 0 3px 3px 0; border-left:none; }
+  .instrument-toggle button:not(:first-child):not(:last-child){ border-left:none; }
+  .instrument-toggle button.active{
+    background: var(--brass);
+    color: var(--ink);
+    border-color: var(--brass);
+  }
+  .instrument-toggle button:focus-visible{ outline: 2px solid var(--focus); outline-offset:2px; }
+
+  .transpose-control{
+    display:flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .transpose-control button{
+    width: 24px; height: 24px;
+    line-height: 1;
+    border-radius: 50%;
+    border: 1px solid var(--paper-line);
+    background: #E3D9C2;
+    color: var(--text);
+    font-weight:700;
+    cursor:pointer;
+    font-size: 0.9rem;
+  }
+  .transpose-control button:hover{ border-color: var(--brass); color: var(--brass); }
+  .transpose-control button:focus-visible{ outline: 2px solid var(--focus); outline-offset:2px; }
+  .transpose-control .t-label{ min-width: 78px; text-align:center; }
+
+  .chord-chart{
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 2px solid var(--paper-line);
+  }
+  .chord-chart h3{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin: 0 0 12px;
+  }
+  .chord-chart-grid{
+    display:flex; flex-wrap:wrap; gap: 18px;
+  }
+  .chord-card{
+    display:flex; flex-direction:column; align-items:center;
+    gap: 6px;
+  }
+  .chord-card .chord-name{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    font-size: 0.82rem;
+    color: var(--brass);
+  }
+  .chord-card .chord-notes{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    text-align:center;
+    max-width: 96px;
+  }
+
+  #bodyArea{
+    width:100%;
+    min-height: 440px;
+    resize: vertical;
+    border: none;
+    background: transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: var(--text);
+    padding: 0;
+    tab-size: 4;
+  }
+  #bodyArea:focus{ outline:none; }
+  #bodyArea::placeholder{ color: #A79C86; font-style:italic; }
+
+  .chord-preview{
+    width:100%;
+    min-height: 440px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 0.95rem;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .chord-preview .chord-line{ color: var(--brass); font-weight:700; letter-spacing:0.3px; }
+  .chord-preview .lyric-line{ color: var(--text); }
+  .chord-preview .empty-msg{ color: #A79C86; font-style:italic; font-family:'IBM Plex Sans', sans-serif; }
+
+  .toolbar{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top: 22px; padding-top: 16px;
+    border-top: 2px solid var(--paper-line);
+    gap: 10px; flex-wrap: wrap;
+  }
+  .toolbar .left-actions, .toolbar .right-actions{ display:flex; gap: 8px; flex-wrap: wrap; }
+  button.action{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size: 0.8rem; font-weight:600;
+    padding: 8px 13px; border-radius: 3px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink); color: var(--paper);
+    cursor:pointer;
+  }
+  button.action:hover{ background: var(--ink-soft); }
+  button.action.ghost{ background: transparent; color: var(--text); border-color: var(--paper-line); }
+  button.action.ghost:hover{ border-color: var(--pencil-red); color: var(--pencil-red); }
+  button.action:focus-visible{ outline: 2px solid var(--focus); outline-offset:2px; }
+
+  .empty-state{ text-align:center; padding: 90px 20px; color: var(--text-dim); }
+  .empty-state .mark{
+    font-family:'Special Elite', monospace; font-size: 1.3rem; color: var(--text);
+    display:block; margin-bottom: 8px;
+  }
+
+  @media (max-width: 760px){
+    .app{ flex-direction: column; }
+    .sidebar{ width:100%; border-right:none; border-bottom:1px solid #4a453d; }
+    main{ padding: 16px; }
+    .sheet{ padding: 20px 18px; }
+    .editor-bar{ flex-direction: column; align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Liner&nbsp;Notes</h1>
+  <span class="tag" id="songCount">0 pages</span>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <button class="new-btn" id="newSongBtn" type="button">+ New page</button>
+    <ul class="tab-list" id="tabList"></ul>
+  </aside>
+
+  <main>
+    <div class="sheet" id="sheet"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'liner-notes-data-v2';
+  let state = load();
+  let activeId = state.songs.length ? state.songs[0].id : null;
+  let viewMode = 'write';
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        (parsed.songs || []).forEach(s => { if(!s.instrument) s.instrument = 'guitar'; });
+        return parsed;
+      }
+    }catch(e){}
+    return { songs: [] };
+  }
+
+  function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function uid(){ return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function slugify(str){
+    return (str || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'untitled';
+  }
+
+  function formatTime(ts){
+    if(!ts) return '—';
+    const d = new Date(ts);
+    return d.toLocaleDateString(undefined,{month:'short', day:'numeric'}) + ' · ' +
+           d.toLocaleTimeString(undefined,{hour:'2-digit', minute:'2-digit'});
+  }
+
+  function wordCount(text){
+    const t = (text || '').trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  const CHORD_RE = /^(N\.?C\.?|[A-G](#|b)?(maj7|maj9|maj13|maj|min7|min9|min11|min|m7b5|m7#5|m7|m9|m11|m6|m|sus2|sus4|sus|add9|add11|add2|add|dim7|dim|aug|6\/9|6|7sus4|7b5|7#5|7|9|11|13)?(\/[A-G](#|b)?)?)$/i;
+
+  const INSTRUMENTS = [
+    { id:'guitar', label:'Guitar' },
+    { id:'ukulele', label:'Ukulele' },
+    { id:'piano', label:'Piano' }
+  ];
+
+  const SHARP_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const FLAT_NAMES  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  const NOTE_TO_PC = { 'C':0,'B#':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'Fb':4,'E#':5,'F':5,
+                       'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11,'Cb':11 };
+
+  // token = e.g. "Bm7/D#" -> { root:'B', quality:'m7', bass:'D#' }
+  function splitToken(token){
+    const m = token.match(/^([A-G])([#b]?)((?:.*?))(?:\/([A-G][#b]?))?$/);
+    if(!m) return null;
+    return { root: m[1] + m[2], quality: m[3] || '', bass: m[4] || '' };
+  }
+
+  function transposeNoteName(name, semitones, useFlats){
+    const pc = NOTE_TO_PC[name];
+    if(pc === undefined) return name;
+    const next = ((pc + semitones) % 12 + 12) % 12;
+    return (useFlats ? FLAT_NAMES : SHARP_NAMES)[next];
+  }
+
+  function transposeToken(token, semitones){
+    if(!token) return token;
+    const trimmed = token.trim();
+    if(/^N\.?C\.?$/i.test(trimmed)) return token;
+    const parts = splitToken(trimmed);
+    if(!parts) return token;
+    const useFlats = parts.root.includes('b');
+    let out = transposeNoteName(parts.root, semitones, useFlats) + parts.quality;
+    if(parts.bass) out += '/' + transposeNoteName(parts.bass, semitones, useFlats);
+    return out;
+  }
+
+  function transposeBody(body, semitones){
+    return (body || '').split('\n').map(line=>{
+      if(!isChordLine(line)) return line;
+      const leading = line.match(/^\s*/)[0];
+      const tokens = line.trim().split(/(\s+)/);
+      return leading + tokens.map(t => /\s+/.test(t) ? t : transposeToken(t, semitones)).join('');
+    }).join('\n');
+  }
+
+  // Quality -> semitone intervals from root, used for piano chord tones.
+  const QUALITY_INTERVALS = {
+    '':[0,4,7], 'maj':[0,4,7], 'm':[0,3,7], 'min':[0,3,7],
+    '7':[0,4,7,10], 'maj7':[0,4,7,11], 'm7':[0,3,7,10], 'min7':[0,3,7,10],
+    'm7b5':[0,3,6,10], 'dim':[0,3,6], 'dim7':[0,3,6,9], 'aug':[0,4,8],
+    'sus2':[0,2,7], 'sus4':[0,5,7], '6':[0,4,7,9], 'm6':[0,3,7,9],
+    '9':[0,4,7,10,2], 'add9':[0,4,7,2], '11':[0,4,7,10,5], '13':[0,4,7,10,9]
+  };
+  function qualityIntervals(quality){
+    const key = (quality || '').toLowerCase();
+    return QUALITY_INTERVALS[key] || QUALITY_INTERVALS[''];
+  }
+
+  // Curated open-position shapes for common natural-root chords.
+  // Each shape: 6 (guitar) or 4 (ukulele) entries, fret per string, 'x' = muted, 0 = open.
+  const GUITAR_SHAPES = {
+    'C':['x',3,2,0,1,0], 'Cm':['x',3,1,0,1,'x'], 'C7':['x',3,2,3,1,0],
+    'D':['x','x',0,2,3,2], 'Dm':['x','x',0,2,3,1], 'D7':['x','x',0,2,1,2],
+    'E':[0,2,2,1,0,0], 'Em':[0,2,2,0,0,0], 'E7':[0,2,0,1,0,0],
+    'F':[1,3,3,2,1,1], 'Fm':[1,3,3,1,1,1], 'F7':[1,3,1,2,1,1],
+    'G':[3,2,0,0,0,3], 'Gm':[3,5,5,3,3,3], 'G7':[3,2,0,0,0,1],
+    'A':['x',0,2,2,2,0], 'Am':['x',0,2,2,1,0], 'A7':['x',0,2,0,2,0],
+    'B':['x',2,4,4,4,2], 'Bm':['x',2,4,4,3,2], 'B7':['x',2,1,2,0,2]
+  };
+  const UKULELE_SHAPES = {
+    'C':[0,0,0,3], 'Cm':[0,3,3,3], 'C7':[0,0,0,1],
+    'D':[2,2,2,0], 'Dm':[2,2,1,0], 'D7':[2,2,2,3],
+    'E':[4,4,4,2], 'Em':[0,4,3,2], 'E7':[1,2,0,2],
+    'F':[2,0,1,0], 'Fm':[1,0,1,3], 'F7':[2,3,1,0],
+    'G':[0,2,3,2], 'Gm':[0,2,3,1], 'G7':[0,2,1,2],
+    'A':[2,1,0,0], 'Am':[2,0,0,0], 'A7':[0,1,0,0],
+    'B':[4,3,2,2], 'Bm':[4,2,2,2], 'B7':[2,3,2,2]
+  };
+
+  function lookupShape(dict, root, quality){
+    const q = (quality || '').toLowerCase();
+    const simple = q === '' || q === 'maj' ? '' : (q === 'm' || q === 'min') ? 'm' : (q === '7' ? '7' : null);
+    if(simple === null) return null;
+    return dict[root + simple] || null;
+  }
+
+  function fretDiagramSVG(shape, strings){
+    const w = 90, h = 100, stringGap = (w-20)/(strings-1), fretGap = 18;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" width="90" height="100">`;
+    svg += `<rect x="10" y="8" width="${w-20}" height="4" fill="#2A2620"/>`; // nut
+    for(let f=0; f<=4; f++){
+      const y = 8 + f*fretGap;
+      svg += `<line x1="10" y1="${y}" x2="${w-10}" y2="${y}" stroke="#A79C86" stroke-width="1"/>`;
+    }
+    for(let s=0; s<strings; s++){
+      const x = 10 + s*stringGap;
+      svg += `<line x1="${x}" y1="8" x2="${x}" y2="${8+4*fretGap}" stroke="#A79C86" stroke-width="1"/>`;
+    }
+    shape.forEach((fret, s)=>{
+      const x = 10 + s*stringGap;
+      if(fret === 'x'){
+        svg += `<text x="${x}" y="6" font-size="8" text-anchor="middle" fill="#A13D3D">×</text>`;
+      } else if(fret === 0){
+        svg += `<circle cx="${x}" cy="4" r="3" fill="none" stroke="#2A2620" stroke-width="1.2"/>`;
+      } else {
+        const y = 8 + (fret-0.5)*fretGap;
+        svg += `<circle cx="${x}" cy="${y}" r="5" fill="#B8862E"/>`;
+      }
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function pianoDiagramSVG(pcSet){
+    const whites = [0,2,4,5,7,9,11], blacks = [1,3,6,8,10];
+    const wW = 12, wH = 46, bW = 7, bH = 28;
+    let svg = `<svg viewBox="0 0 84 ${wH}" width="84" height="46">`;
+    whites.forEach((pc,i)=>{
+      const on = pcSet.has(pc);
+      svg += `<rect x="${i*wW}" y="0" width="${wW-1}" height="${wH}" fill="${on ? '#D8A94A' : '#EFE7D8'}" stroke="#2A2620" stroke-width="1"/>`;
+    });
+    const blackPositions = { 1:0, 3:1, 6:3, 8:4, 10:5 };
+    blacks.forEach(pc=>{
+      const i = blackPositions[pc];
+      const on = pcSet.has(pc);
+      const x = (i+1)*wW - bW/2;
+      svg += `<rect x="${x}" y="0" width="${bW}" height="${bH}" fill="${on ? '#B8862E' : '#2A2620'}"/>`;
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function uniqueChordsInBody(body){
+    const seen = [];
+    (body || '').split('\n').forEach(line=>{
+      if(!isChordLine(line)) return;
+      line.trim().split(/\s+/).forEach(tok=>{
+        if(!/^N\.?C\.?$/i.test(tok) && !seen.includes(tok)) seen.push(tok);
+      });
+    });
+    return seen;
+  }
+
+  function renderChordChart(song){
+    const host = document.getElementById('chordChartHost');
+    if(!host) return;
+    if(viewMode !== 'preview'){ host.innerHTML = ''; return; }
+    const chords = uniqueChordsInBody(song.body);
+    if(!chords.length){ host.innerHTML = ''; return; }
+
+    const cards = chords.map(tok=>{
+      const parts = splitToken(tok);
+      if(!parts) return '';
+      const root = parts.root;
+      const rootPc = NOTE_TO_PC[root];
+      if(rootPc === undefined) return '';
+
+      if(song.instrument === 'piano'){
+        const intervals = qualityIntervals(parts.quality);
+        const pcSet = new Set(intervals.map(iv => (rootPc + iv) % 12));
+        const noteNames = intervals.map(iv => SHARP_NAMES[(rootPc+iv)%12]);
+        return `<div class="chord-card">${pianoDiagramSVG(pcSet)}<span class="chord-name">${escapeHtml(tok)}</span><span class="chord-notes">${noteNames.join(' · ')}</span></div>`;
+      }
+
+      const dict = song.instrument === 'ukulele' ? UKULELE_SHAPES : GUITAR_SHAPES;
+      const strings = song.instrument === 'ukulele' ? 4 : 6;
+      const shape = lookupShape(dict, root, parts.quality);
+      if(shape){
+        return `<div class="chord-card">${fretDiagramSVG(shape, strings)}<span class="chord-name">${escapeHtml(tok)}</span></div>`;
+      }
+      const intervals = qualityIntervals(parts.quality);
+      const noteNames = intervals.map(iv => SHARP_NAMES[(rootPc+iv)%12]);
+      return `<div class="chord-card"><span class="chord-notes" style="margin-top:14px;">diagram not available</span><span class="chord-name">${escapeHtml(tok)}</span><span class="chord-notes">${noteNames.join(' · ')}</span></div>`;
+    }).join('');
+
+    host.innerHTML = `<div class="chord-chart"><h3>Chords used (${INSTRUMENTS.find(i=>i.id===song.instrument).label})</h3><div class="chord-chart-grid">${cards}</div></div>`;
+  }
+
+  function isChordLine(line){
+    const trimmed = line.trim();
+    if(!trimmed) return false;
+    const tokens = trimmed.split(/\s+/);
+    return tokens.every(t => CHORD_RE.test(t));
+  }
+
+  function chordLineCount(body){
+    return (body || '').split('\n').filter(isChordLine).length;
+  }
+
+  function newSong(){
+    const song = { id: uid(), title: '', key:'', capo:'', tuning:'', body: '', instrument:'guitar', updatedAt: Date.now() };
+    state.songs.unshift(song);
+    activeId = song.id;
+    viewMode = 'write';
+    persist();
+    render();
+    setTimeout(()=>{ const el = document.getElementById('titleInput'); if(el) el.focus(); }, 0);
+  }
+
+  function getActive(){ return state.songs.find(s => s.id === activeId) || null; }
+
+  function deleteSong(id){
+    const song = state.songs.find(s=>s.id===id);
+    if(!song) return;
+    const label = song.title || 'this untitled page';
+    if(!confirm('Delete "' + label + '"? This can\'t be undone.')) return;
+    state.songs = state.songs.filter(s=>s.id!==id);
+    if(activeId === id){ activeId = state.songs.length ? state.songs[0].id : null; }
+    persist();
+    render();
+  }
+
+  function toMarkdown(song){
+    let md = '# ' + (song.title || 'Untitled') + '\n\n';
+    const metaParts = [];
+    if(song.key) metaParts.push('Key: ' + song.key);
+    if(song.capo) metaParts.push('Capo: ' + song.capo);
+    if(song.tuning) metaParts.push('Tuning: ' + song.tuning);
+    if(metaParts.length) md += '_' + metaParts.join(' · ') + '_\n\n';
+    md += '```\n' + (song.body || '(nothing written yet)') + '\n```\n';
+    return md;
+  }
+
+  function triggerDownload(filename, content, type){
+    const blob = new Blob([content], {type: type || 'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportOne(song){ triggerDownload(slugify(song.title) + '.md', toMarkdown(song), 'text/markdown'); }
+
+  async function exportAll(){
+    if(!state.songs.length) return;
+    if(typeof JSZip === 'undefined'){ alert('Zip export needs an internet connection to load JSZip.'); return; }
+    const zip = new JSZip();
+    state.songs.forEach(song => zip.file(slugify(song.title) + '.md', toMarkdown(song)));
+    const blob = await zip.generateAsync({type:'blob'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'liner-notes-export.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : str;
+    return div.innerHTML;
+  }
+
+  function renderTabs(){
+    const list = document.getElementById('tabList');
+    document.getElementById('songCount').textContent =
+      state.songs.length + (state.songs.length === 1 ? ' page' : ' pages');
+
+    if(!state.songs.length){
+      list.innerHTML = '<li class="empty-sidebar">No pages yet — start one on the left.</li>';
+      return;
+    }
+
+    list.innerHTML = state.songs.map(s => `
+      <li class="tab ${s.id === activeId ? 'active' : ''}" data-id="${s.id}" tabindex="0" role="button" aria-pressed="${s.id === activeId}">
+        <span class="title">${escapeHtml(s.title || 'Untitled')}</span>
+        <span class="meta">${formatTime(s.updatedAt)}</span>
+      </li>
+    `).join('');
+
+    list.querySelectorAll('.tab').forEach(el=>{
+      el.addEventListener('click', ()=>{ activeId = el.dataset.id; viewMode='write'; render(); });
+      el.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); activeId = el.dataset.id; viewMode='write'; render(); }
+      });
+    });
+  }
+
+  function updateMetaDisplay(song){
+    const el = document.getElementById('sheetMeta');
+    if(!el) return;
+    el.innerHTML = wordCount(song.body) + ' words · ' + chordLineCount(song.body) + ' chord lines<br/>saved ' + formatTime(song.updatedAt);
+  }
+
+  function renderPreview(body){
+    if(!body || !body.trim()){
+      return '<span class="empty-msg">Nothing written yet — switch to Write and add a line.</span>';
+    }
+    return body.split('\n').map(line=>{
+      if(isChordLine(line)) return '<span class="chord-line">' + escapeHtml(line) + '</span>';
+      return '<span class="lyric-line">' + escapeHtml(line) + '</span>';
+    }).join('\n');
+  }
+
+  function renderSheet(){
+    const sheet = document.getElementById('sheet');
+    const song = getActive();
+
+    if(!song){
+      sheet.innerHTML = `
+        <div class="empty-state">
+          <span class="mark">A blank page.</span>
+          Write your first line — click "+ New page" to begin.
+        </div>`;
+      return;
+    }
+
+    sheet.innerHTML = `
+      <div class="sheet-head">
+        <div class="title-row">
+          <input id="titleInput" type="text" placeholder="Song title…" value="${escapeHtml(song.title)}" />
+          <div class="sheet-meta" id="sheetMeta"></div>
+        </div>
+        <div class="meta-row">
+          <div class="field-mini"><label for="keyInput">Key</label><input id="keyInput" type="text" value="${escapeHtml(song.key)}" placeholder="G" /></div>
+          <div class="field-mini"><label for="capoInput">Capo</label><input id="capoInput" type="text" value="${escapeHtml(song.capo)}" placeholder="2" /></div>
+          <div class="field-mini"><label for="tuningInput">Tuning</label><input id="tuningInput" type="text" value="${escapeHtml(song.tuning)}" placeholder="Standard" /></div>
+        </div>
+      </div>
+
+      <div class="editor-bar">
+        <div class="editor-bar-left">
+          <div class="mode-toggle">
+            <button type="button" id="writeModeBtn" class="${viewMode==='write' ? 'active':''}">Write</button>
+            <button type="button" id="previewModeBtn" class="${viewMode==='preview' ? 'active':''}">Preview</button>
+          </div>
+          <div class="instrument-toggle" role="group" aria-label="Instrument">
+            ${INSTRUMENTS.map(inst => `<button type="button" data-inst="${inst.id}" class="${song.instrument===inst.id ? 'active':''}">${inst.label}</button>`).join('')}
+          </div>
+          <div class="transpose-control">
+            <button type="button" id="transposeDownBtn" aria-label="Transpose down a semitone">−</button>
+            <span class="t-label" id="transposeLabel">Transpose</span>
+            <button type="button" id="transposeUpBtn" aria-label="Transpose up a semitone">+</button>
+          </div>
+        </div>
+        <span class="scribble-tip">chords sit on their own line, right above the words ✎</span>
+      </div>
+
+      <div id="editorHost"></div>
+      <div id="chordChartHost"></div>
+
+      <div class="toolbar">
+        <div class="left-actions">
+          <button class="action" id="exportOneBtn" type="button">Export this page (.md)</button>
+          <button class="action ghost" id="exportAllBtn" type="button">Export all (.zip)</button>
+        </div>
+        <div class="right-actions">
+          <button class="action ghost" id="deleteBtn" type="button">Delete page</button>
+        </div>
+      </div>
+    `;
+
+    updateMetaDisplay(song);
+    renderEditorHost(song);
+
+    const titleInput = document.getElementById('titleInput');
+    const keyInput = document.getElementById('keyInput');
+    const capoInput = document.getElementById('capoInput');
+    const tuningInput = document.getElementById('tuningInput');
+
+    function saveField(field, value){
+      song[field] = value;
+      song.updatedAt = Date.now();
+      persist();
+    }
+
+    titleInput.addEventListener('input', e=>{ saveField('title', e.target.value); renderTabs(); });
+    keyInput.addEventListener('input', e=> saveField('key', e.target.value));
+    capoInput.addEventListener('input', e=> saveField('capo', e.target.value));
+    tuningInput.addEventListener('input', e=> saveField('tuning', e.target.value));
+
+    document.getElementById('writeModeBtn').addEventListener('click', ()=>{ viewMode='write'; renderEditorHost(song); syncModeButtons(); });
+    document.getElementById('previewModeBtn').addEventListener('click', ()=>{ viewMode='preview'; renderEditorHost(song); syncModeButtons(); });
+
+    document.getElementById('exportOneBtn').addEventListener('click', ()=> exportOne(song));
+    document.getElementById('exportAllBtn').addEventListener('click', exportAll);
+    document.getElementById('deleteBtn').addEventListener('click', ()=> deleteSong(song.id));
+
+    document.querySelectorAll('.instrument-toggle button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        saveField('instrument', btn.dataset.inst);
+        document.querySelectorAll('.instrument-toggle button').forEach(b=> b.classList.toggle('active', b===btn));
+        renderChordChart(song);
+      });
+    });
+
+    document.getElementById('transposeDownBtn').addEventListener('click', ()=> applyTranspose(song, -1));
+    document.getElementById('transposeUpBtn').addEventListener('click', ()=> applyTranspose(song, 1));
+
+    function applyTranspose(song, semitones){
+      song.body = transposeBody(song.body, semitones);
+      if(song.key) song.key = transposeToken(song.key, semitones) || song.key;
+      song.updatedAt = Date.now();
+      persist();
+      renderEditorHost(song);
+      updateMetaDisplay(song);
+      document.getElementById('keyInput').value = song.key;
+    }
+
+    function syncModeButtons(){
+      document.getElementById('writeModeBtn').classList.toggle('active', viewMode==='write');
+      document.getElementById('previewModeBtn').classList.toggle('active', viewMode==='preview');
+    }
+
+    function renderEditorHost(song){
+      const host = document.getElementById('editorHost');
+      renderChordChart(song);
+      if(viewMode === 'preview'){
+        host.innerHTML = '<div class="chord-preview">' + renderPreview(song.body) + '</div>';
+      } else {
+        host.innerHTML = `<textarea id="bodyArea" placeholder="G          D          Em        C
+Amazing grace, how sweet the sound
+
+C              G
+That saved a wretch like me">${escapeHtml(song.body)}</textarea>`;
+        const bodyArea = document.getElementById('bodyArea');
+        bodyArea.addEventListener('input', e=>{
+          saveField('body', e.target.value);
+          updateMetaDisplay(song);
+        });
+        bodyArea.addEventListener('keydown', function(e){
+          if(e.key === 'Tab'){
+            e.preventDefault();
+            const start = this.selectionStart, end = this.selectionEnd;
+            const val = this.value;
+            this.value = val.slice(0,start) + '    ' + val.slice(end);
+            this.selectionStart = this.selectionEnd = start + 4;
+            saveField('body', this.value);
+            updateMetaDisplay(song);
+          }
+        });
+      }
+    }
+  }
+
+  function render(){ renderTabs(); renderSheet(); }
+
+  document.getElementById('newSongBtn').addEventListener('click', newSong);
+
+  render();
+})();
+</script>
+
+</body>
+</html>
